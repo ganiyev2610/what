@@ -1,0 +1,379 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>40 Legs - Reptile Cursor</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #080b10;
+    overflow: hidden;
+    cursor: crosshair;
+    font-family: Arial, sans-serif;
+}
+
+canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+}
+
+.title {
+    position: fixed;
+    top: 25px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: white;
+    text-align: center;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.title h1 {
+    font-size: 28px;
+    letter-spacing: 4px;
+}
+
+.title span {
+    color: #b9ed7b;
+}
+
+.title p {
+    margin-top: 10px;
+    color: #858d99;
+    font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="title">
+    <h1><span>REPTILE</span> CURSOR</h1>
+    <p>MOVE YOUR MOUSE TO CONTROL</p>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let W, H, dpr;
+
+function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+window.addEventListener("resize", resize);
+resize();
+
+const mouse = {
+    x: W * 0.7,
+    y: H * 0.5
+};
+
+function updateMouse(e) {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+}
+
+window.addEventListener("mousemove", updateMouse);
+
+window.addEventListener("touchmove", e => {
+    updateMouse(e.touches[0]);
+}, { passive: true });
+
+const COUNT = 43;
+const SPACING = 7;
+
+let time = 0;
+
+const body = [];
+
+for (let i = 0; i < COUNT; i++) {
+    body.push({
+        x: W / 2 - i * SPACING,
+        y: H / 2,
+        angle: 0
+    });
+}
+
+// Chiziq chizish
+function line(x1, y1, x2, y2, width = 1.2, alpha = 1) {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+
+    ctx.strokeStyle = `rgba(220,235,230,${alpha})`;
+    ctx.lineWidth = width;
+    ctx.lineCap = "round";
+    ctx.stroke();
+}
+
+// Bo'g'imlar
+function joint(x, y, r = 1.8) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = "#e7f1eb";
+    ctx.fill();
+}
+
+// Suyak
+function bone(x1, y1, x2, y2) {
+    line(x1, y1, x2, y2, 1.5);
+    joint(x1, y1);
+    joint(x2, y2);
+}
+
+// 40 TA OYOQ
+function drawLeg(index, side) {
+    const p = body[index];
+
+    const angle = p.angle;
+
+    const wave = time * 0.15 + index * 0.9;
+    const swing = Math.sin(wave) * 7;
+    const lift = Math.max(0, Math.cos(wave)) * 6;
+
+    const nx = -Math.sin(angle);
+    const ny = Math.cos(angle);
+
+    // Oyoqning tanaga ulanish joyi
+    const hx = p.x + nx * side * 3;
+    const hy = p.y + ny * side * 3;
+
+    // Tizza
+    const kx =
+        hx + Math.cos(angle + side * 0.9) * 12 +
+        Math.cos(angle) * swing * 0.4 +
+        nx * side * 10;
+
+    const ky =
+        hy + Math.sin(angle + side * 0.9) * 12 +
+        Math.sin(angle) * swing * 0.4 +
+        ny * side * 10;
+
+    // Oyoq uchi
+    const fx =
+        hx + Math.cos(angle) * (-10 + swing) +
+        nx * side * 27;
+
+    const fy =
+        hy + Math.sin(angle) * (-10 + swing) +
+        ny * side * 27 - lift;
+
+    // Suyaklarni chizish
+    bone(hx, hy, kx, ky);
+    bone(kx, ky, fx, fy);
+
+    // Panja barmoqlari
+    line(
+        fx, fy,
+        fx + Math.cos(angle) * 5,
+        fy + Math.sin(angle) * 5,
+        1
+    );
+}
+
+// Bosh
+function drawHead() {
+    const p = body[0];
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.angle);
+
+    // Bosh suyagi
+    ctx.beginPath();
+    ctx.ellipse(6, 0, 11, 7, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = "#e7f0ea";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Jag'
+    line(-2, 4, 12, 5);
+    line(12, 5, 20, 2);
+
+    // Burun
+    line(15, 0, 23, 0);
+
+    // Ko'zlar
+    joint(8, -3, 2);
+    joint(8, 3, 2);
+
+    // Tishlar
+    for (let i = 0; i < 4; i++) {
+        line(8 + i * 2.5, 4, 9 + i * 2.5, 6);
+    }
+
+    // Antennalar
+    line(0, -4, -7, -11);
+    line(0, 4, -7, 11);
+
+    ctx.restore();
+}
+
+// Umurtqa va qovurg'alar
+function drawSkeleton() {
+
+    for (let i = 0; i < COUNT - 1; i++) {
+
+        const p = body[i];
+        const next = body[i + 1];
+
+        const dx = next.x - p.x;
+        const dy = next.y - p.y;
+
+        const angle = Math.atan2(dy, dx);
+
+        p.angle = angle;
+
+        const nx = -Math.sin(angle);
+        const ny = Math.cos(angle);
+
+        const width = Math.sin(Math.PI * i / COUNT) * 13 + 2;
+
+        // Umurtqa
+        line(p.x, p.y, next.x, next.y, 2);
+
+        // Qovurg'alar
+        if (i > 2 && i < 30) {
+
+            for (let side of [-1, 1]) {
+
+                const rx = p.x + nx * width * side;
+                const ry = p.y + ny * width * side;
+
+                ctx.beginPath();
+
+                ctx.moveTo(p.x, p.y);
+
+                ctx.quadraticCurveTo(
+                    p.x + Math.cos(angle) * 4 +
+                    nx * width * side * 0.6,
+
+                    p.y + Math.sin(angle) * 4 +
+                    ny * width * side * 0.6,
+
+                    rx, ry
+                );
+
+                ctx.strokeStyle = "rgba(225,235,230,0.85)";
+                ctx.lineWidth = 1.1;
+                ctx.stroke();
+
+                joint(rx, ry, 1.2);
+            }
+        }
+    }
+}
+
+// Fon
+function background() {
+
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = "rgba(120,150,160,0.035)";
+    ctx.lineWidth = 1;
+
+    for (let x = 0; x < W; x += 50) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+    }
+
+    for (let y = 0; y < H; y += 50) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+    }
+}
+
+// Asosiy animatsiya
+function animate() {
+
+    requestAnimationFrame(animate);
+
+    time++;
+
+    ctx.clearRect(0, 0, W, H);
+
+    background();
+
+    const head = body[0];
+
+    // Mouse yo'nalishi
+    const dx = mouse.x - head.x;
+    const dy = mouse.y - head.y;
+
+    const distance = Math.hypot(dx, dy);
+
+    if (distance > 2) {
+
+        const speed = Math.min(3.5, distance * 0.025);
+
+        head.x += dx / distance * speed;
+        head.y += dy / distance * speed;
+    }
+
+    head.angle = Math.atan2(dy, dx);
+
+    // Tana ergashishi
+    for (let i = 1; i < COUNT; i++) {
+
+        const p = body[i];
+        const prev = body[i - 1];
+
+        const dx = prev.x - p.x;
+        const dy = prev.y - p.y;
+
+        const distance = Math.hypot(dx, dy);
+        const angle = Math.atan2(dy, dx);
+
+        if (distance > SPACING) {
+
+            p.x += Math.cos(angle) * (distance - SPACING) * 0.8;
+            p.y += Math.sin(angle) * (distance - SPACING) * 0.8;
+        }
+
+        p.angle = angle;
+    }
+
+    // Skelet
+    drawSkeleton();
+
+    // 20 JUFT = 40 TA OYOQ
+    for (let i = 1; i <= 40; i += 2) {
+        drawLeg(i, -1);
+        drawLeg(i, 1);
+    }
+
+    // Boshni chizish
+    drawHead();
+}
+
+animate();
+</script>
+
+</body>
+</html>
